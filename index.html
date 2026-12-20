@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Teacher - Mr. Amrit Virtual Classroom</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #FFFFFF;
+            --surface-color: rgba(255, 255, 255, 0.85);
+            --surface-solid: #FFFFFF;
+            --text-main: #1D1D1F;
+            --text-muted: #86868B;
+            --accent-color: #0066CC;
+            --accent-glow: rgba(0, 102, 204, 0.1);
+            --danger: #FF3B30;
+            --border-radius-lg: 24px;
+            --border-radius-md: 16px;
+            --border-radius-sm: 12px;
+            --transition: all 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch; 
+        }
+
+        .glass {
+            background: var(--surface-color);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.04);
+        }
+
+        #lang-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--surface-solid);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            transition: opacity 0.5s ease;
+        }
+
+        .lang-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: center;
+        }
+
+        .lang-options {
+            display: flex;
+            gap: 20px;
+        }
+
+        .lang-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px var(--accent-glow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .lang-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(0, 102, 204, 0.3);
+        }
+
+        .app-layout {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            box-sizing: border-box;
+            gap: 16px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            border-radius: var(--border-radius-lg);
+            z-index: 10;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 12px; }
+
+        .live-badge {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(255, 59, 48, 0.1); color: var(--danger);
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+        }
+
+        .live-dot {
+            width: 6px; height: 6px; background: var(--danger); border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(255, 59, 48, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); }
+        }
+
+        .teacher-info h1 { font-size: 16px; font-weight: 600; }
+        .teacher-info p { font-size: 12px; color: var(--text-muted); }
+
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        
+        .mode-indicator {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent-color);
+            background: var(--accent-glow);
+            padding: 6px 12px;
+            border-radius: 12px;
+        }
+
+        .video-section {
+            width: 100%; 
+            height: 55vh; 
+            min-height: 340px;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+        }
+
+        .canvas-wrapper {
+            position: relative; 
+            width: 100%; 
+            height: 100%;
+            border-radius: var(--border-radius-lg);
+            overflow: hidden;
+            background: #FFFFFF; 
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.03);
+        }
+        
+        #canvas-container { width: 100%; height: 100%; display: block; }
+
+        #loader {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: #FFFFFF; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 20;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .spinner {
+            width: 36px; height: 36px;
+            border: 3px solid #f0f0f5; border-top: 3px solid var(--accent-color);
+            border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 12px;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        #lesson-panel {
+            position: absolute;
+            bottom: 16px; left: 50%;
+            transform: translateX(-50%) translateY(130%);
+            width: 92%;
+            max-width: 550px;
+            border-radius: var(--border-radius-md);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
+            display: flex; flex-direction: column;
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 10;
+            max-height: 150px;
+        }
+
+        .canvas-wrapper.teaching-mode #lesson-panel {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .lesson-header {
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .lesson-header h3 {
+            font-size: 11px; font-weight: 700;
+            color: var(--accent-color); text-transform: uppercase;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        .btn-close-lesson {
+            background: #f0f0f5; border: none; width: 20px; height: 20px;
+            border-radius: 50%; font-size: 12px; cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+            color: var(--text-muted);
+        }
+
+        .lesson-body { flex-grow: 1; padding: 12px; overflow-y: auto; }
+        .teaching-card { font-size: 13.5px; line-height: 1.5; color: var(--text-main); }
+
+        .interaction-area {
+            display: flex; flex-direction: column; gap: 12px;
+            max-width: 900px; width: 100%; margin: 0 auto;
+        }
+
+        .controls-bar {
+            display: flex; justify-content: center; gap: 14px;
+            padding: 8px; border-radius: var(--border-radius-lg);
+        }
+
+        .search-bar-container {
+            display: flex; align-items: center; gap: 10px;
+            padding: 8px 16px; border-radius: var(--border-radius-lg);
+        }
+
+        #ai-search-input {
+            flex-grow: 1; border: none; background: transparent; outline: none;
+            font-size: 14px; color: var(--text-main); font-family: 'Inter', sans-serif;
+        }
+
+        #ai-search-input::placeholder { color: var(--text-muted); }
+
+        .icon-btn {
+            background: var(--surface-solid); border: 1px solid rgba(0,0,0,0.05);
+            width: 44px; height: 44px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            transition: all 0.3s;
+        }
+
+        .icon-btn:hover { transform: translateY(-2px); }
+        .icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+        
+        .icon-btn.active-state { background: var(--accent-color); color: white; }
+        .icon-btn.active-state svg { fill: white; }
+
+        .chat-display {
+            padding: 12px 16px; border-radius: var(--border-radius-lg);
+            min-height: 54px; max-height: 74px; overflow-y: auto;
+            font-size: 13.5px;
+        }
+
+        .ai-label {
+            font-size: 10px; font-weight: 700; color: var(--accent-color);
+            text-transform: uppercase; margin-bottom: 2px; display: flex; align-items: center; gap: 6px;
+        }
+
+        .waveform { display: flex; align-items: center; gap: 2px; height: 10px; opacity: 0; transition: opacity 0.3s; }
+        .bar {
+            width: 2px; background-color: var(--danger); border-radius: 2px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        .bar:nth-child(1) { height: 40%; animation-delay: 0.0s; }
+        .bar:nth-child(2) { height: 80%; animation-delay: 0.2s; }
+        .bar:nth-child(3) { height: 100%; animation-delay: 0.4s; }
+        .bar:nth-child(4) { height: 60%; animation-delay: 0.6s; }
+        @keyframes wave { 0%, 100% { transform: scaleY(0.5); } 50% { transform: scaleY(1); } }
+        
+        .waveform.speaking { opacity: 1; }
+        .waveform.speaking .bar { background-color: var(--accent-color); }
+        .waveform.listening { opacity: 1; }
+        .waveform.listening .bar { background-color: var(--danger); }
+
+        @media (max-width: 768px) {
+            .app-layout { padding: 12px; gap: 12px; }
+            .video-section { height: 48vh; }
+            #lesson-panel { width: 94%; bottom: 12px; }
+            .lang-options { flex-direction: column; width: 80%; }
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="lang-overlay">
+        <div class="lang-title">Choose your language<br><span style="font-size: 20px; color: var(--text-muted);">अपनी भाषा चुनें</span></div>
+        <div class="lang-options">
+            <button class="lang-btn" onclick="startGame('en-US')">English</button>
+            <button class="lang-btn" onclick="startGame('hi-IN')">हिंदी (Hindi)</button>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        
+        <header class="glass">
+            <div class="header-left">
+                <div class="live-badge">
+                    <div class="live-dot"></div> LIVE
+                </div>
+                <div class="teacher-info">
+                    <h1>Mr. Amrit</h1>
+                    <p>AI EdTech Platform</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <span class="mode-indicator" id="ui-mode-badge">IDLE MODE</span>
+            </div>
+        </header>
+
+        <section class="video-section">
+            <div class="canvas-wrapper" id="video-wrapper">
+                
+                <div id="loader">
+                    <div class="spinner"></div>
+                    <div id="loading-status" style="font-size: 13px; color: #666; font-weight: 500;">Loading Mr. Amrit...</div>
+                </div>
+
+                <div id="canvas-container"></div>
+                
+                <div id="lesson-panel">
+                    <div class="lesson-header">
+                        <h3><div class="live-dot" style="background:var(--accent-color);"></div> AI Explanation</h3>
+                        <button class="btn-close-lesson" id="btn-close-lesson" title="Clear">&times;</button>
+                    </div>
+                    <div class="lesson-body" id="lesson-body"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="interaction-area">
+            
+            <div class="controls-bar glass">
+                <button class="icon-btn" id="btn-fullscreen" title="Fullscreen Class">
+                    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+                </button>
+                <button class="icon-btn" id="btn-mic" title="Click to Speak">
+                    <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+                </button>
+                <button class="icon-btn active-state" id="btn-sound" title="Toggle AI Voice">
+                    <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                </button>
+            </div>
+
+            <div class="search-bar-container glass">
+                <input type="text" id="ai-search-input" placeholder="Type your question here...">
+                <button class="icon-btn" id="btn-send-text" title="Send Text" style="width: 36px; height: 36px;">
+                    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+
+            <div class="chat-display glass">
+                <div class="ai-label">
+                    <span id="status-text">IDLE</span> 
+                    <div class="waveform" id="audio-wave">
+                        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    </div>
+                </div>
+                <p id="chat-text" style="color: var(--text-muted);">Please select a language to start...</p>
+            </div>
+
+        </section>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+        // ==========================================
+        // API KEYS & CONFIG
+        // ==========================================
+        const GEMINI_API_KEY = "AQ.Ab8RN6Lff3Fhr83XLeLj1lgNEIkJ3keC58vaClu33MddnLWf8Q";
+        const ELEVENLABS_API_KEY = "sk_440f24473b04dd28904c90deadfcc267ccb0a95632112a22";
+
+        // Male voice - ElevenLabs "Charlie" (young, energetic male — student/teacher age)
+        const ELEVENLABS_VOICE_ID = "IKne3meq5aSn9XLyUdCD"; // Charlie - young male voice
+
+        let currentLangCode = 'en-US';
+        let geminiPromptLang = 'English';
+
+        // ==========================================
+        // AUDIO CONTEXT & LIPSYNC ENGINE
+        // ==========================================
+        let audioCtx = null;
+        let analyserNode = null;
+        let currentAudioSource = null;
+        let currentAudioElement = null;
+        let audioDataArray = null;
+        let lipsyncFromAudio = false;
+
+        // Smoothed lipsync value driven by real audio amplitude
+        let audioLipValue = 0;
+        let audioLipSmoothed = 0;
+
+        function getAudioContext() {
+            if (!audioCtx || audioCtx.state === 'closed') {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function setupAnalyser(sourceNode) {
+            const ctx = getAudioContext();
+            analyserNode = ctx.createAnalyser();
+            // Higher FFT = better frequency resolution for phoneme detection
+            analyserNode.fftSize = 2048;
+            analyserNode.smoothingTimeConstant = 0.82;
+            audioDataArray = new Uint8Array(analyserNode.frequencyBinCount);
+            sourceNode.connect(analyserNode);
+            analyserNode.connect(ctx.destination);
+        }
+
+        /* ============================================================
+           MULTI-BAND SPECTRAL ANALYSER
+           Returns separate energy values for different speech frequency bands.
+           These map naturally to phoneme categories:
+           - subBass (20-120 Hz)  : chest resonance, M/B/P plosives
+           - bass    (120-400 Hz) : voice fundamental, nasal N/M
+           - low-mid (400-1000Hz) : vowel F1 formant (jaw height: A/E/I/O/U)
+           - mid     (1-3 kHz)    : vowel F2 formant (tongue position: E/I vs A/O)
+           - hiMid   (3-6 kHz)    : fricatives F/V/S/SH, sibilants
+           - hi      (6-12 kHz)   : crisp T/K/P consonant bursts
+        ============================================================ */
+        function getSpectralBands() {
+            if (!analyserNode || !audioDataArray) {
+                return { sub: 0, bass: 0, lowMid: 0, mid: 0, hiMid: 0, hi: 0, total: 0 };
+            }
+            analyserNode.getByteFrequencyData(audioDataArray);
+
+            const sampleRate = audioCtx.sampleRate;
+            const binSize = sampleRate / analyserNode.fftSize;
+            const n = audioDataArray.length;
+
+            // Helper: average energy in Hz range
+            function bandAvg(fLow, fHigh) {
+                const bStart = Math.max(1, Math.round(fLow / binSize));
+                const bEnd   = Math.min(n - 1, Math.round(fHigh / binSize));
+                if (bEnd <= bStart) return 0;
+                let s = 0;
+                for (let i = bStart; i <= bEnd; i++) s += audioDataArray[i];
+                return (s / ((bEnd - bStart + 1) * 255));
+            }
+
+            const sub    = bandAvg(20,   120);
+            const bass   = bandAvg(120,  400);
+            const lowMid = bandAvg(400,  1000);
+            const mid    = bandAvg(1000, 3000);
+            const hiMid  = bandAvg(3000, 6000);
+            const hi     = bandAvg(6000, 12000);
+            const total  = Math.min(1.0, (sub * 0.6 + bass * 0.9 + lowMid * 1.4 + mid * 1.2 + hiMid * 0.5 + hi * 0.3) / 2.2);
+
+            return { sub, bass, lowMid, mid, hiMid, hi, total };
+        }
+
+        // ==========================================
+        // ELEVENLABS TTS: Core speak function
+        // ==========================================
+        async function speakText(text) {
+            if (!soundEnabled) return;
+
+            // Stop any currently playing audio
+            stopCurrentAudio();
+
+            try {
+                isSpeaking = true;
+                lipsyncFromAudio = true;
+                audioLipValue = 0;
+                audioLipSmoothed = 0;
+
+                // Reset gesture timing for fresh animation
+                gesture.nextGestureTime = 0;
+                audioWave.classList.remove('listening');
+                audioWave.classList.add('speaking');
+                document.getElementById('status-text').innerText = "SPEAKING";
+
+                const response = await fetch(
+                    `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'xi-api-key': ELEVENLABS_API_KEY,
+                            'Content-Type': 'application/json',
+                            'Accept': 'audio/mpeg'
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            model_id: 'eleven_multilingual_v2',
+                            voice_settings: {
+                                stability: 0.45,           // lower = more expressive/dynamic
+                                similarity_boost: 0.82,    // high = stays in character
+                                style: 0.55,               // higher = more emotional delivery
+                                use_speaker_boost: true
+                            }
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`ElevenLabs API error ${response.status}: ${errText}`);
+                }
+
+                const arrayBuffer = await response.arrayBuffer();
+                const blob = new Blob([arrayBuffer], { type: 'audio/mpeg' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                // Create Audio element for playback
+                const audio = new Audio(blobUrl);
+                audio.crossOrigin = 'anonymous';
+                currentAudioElement = audio;
+
+                // Wire up AudioContext analyser for real lipsync
+                const ctx = getAudioContext();
+                const sourceNode = ctx.createMediaElementSource(audio);
+                currentAudioSource = sourceNode;
+                setupAnalyser(sourceNode);
+
+                await new Promise((resolve, reject) => {
+                    audio.onended = () => {
+                        URL.revokeObjectURL(blobUrl);
+                        onSpeakEnd();
+                        resolve();
+                    };
+                    audio.onerror = (e) => {
+                        URL.revokeObjectURL(blobUrl);
+                        onSpeakEnd();
+                        reject(e);
+                    };
+                    audio.play().catch(err => {
+                        // Autoplay blocked — fallback gracefully
+                        console.warn('Autoplay blocked:', err);
+                        onSpeakEnd();
+                        resolve();
+                    });
+                });
+
+            } catch (error) {
+                console.error('ElevenLabs TTS error:', error);
+                onSpeakEnd();
+                // Fallback: show error in chat
+                chatText.innerHTML = `<strong style="color:var(--danger)">Voice unavailable. Check API key or network.</strong>`;
+            }
+        }
+
+        function stopCurrentAudio() {
+            if (currentAudioElement) {
+                currentAudioElement.pause();
+                currentAudioElement.src = '';
+                currentAudioElement = null;
+            }
+            if (currentAudioSource) {
+                try { currentAudioSource.disconnect(); } catch(e) {}
+                currentAudioSource = null;
+            }
+            if (analyserNode) {
+                try { analyserNode.disconnect(); } catch(e) {}
+                analyserNode = null;
+            }
+            audioDataArray = null;
+        }
+
+        function onSpeakEnd() {
+            isSpeaking = false;
+            lipsyncFromAudio = false;
+            isEngineProcessing = false;
+            audioLipValue = 0;
+            audioWave.classList.remove('speaking');
+            document.getElementById('status-text').innerText = "IDLE";
+            chatText.innerHTML = currentLangCode === 'hi-IN'
+                ? "बोलने के लिए माइक बटन पर क्लिक करें..."
+                : "Click the mic button to speak...";
+        }
+
+        window.startGame = function(langCode) {
+            document.getElementById('lang-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('lang-overlay').style.display = 'none';
+            }, 500);
+
+            currentLangCode = langCode;
+            geminiPromptLang = langCode === 'hi-IN' ? 'Hindi' : 'English';
+
+            if (recognition) {
+                recognition.lang = currentLangCode;
+            }
+
+            const greetingText = langCode === 'hi-IN'
+                ? "नमस्ते, मैं मिस्टर अमृत हूँ। आप माइक बटन दबाकर अपना सवाल पूछ सकते हैं।"
+                : "Hello, I am Mr. Amrit. I am your AI teacher. Click the mic button or type your question to get started.";
+            
+            document.getElementById('chat-text').innerText = langCode === 'hi-IN'
+                ? "बोलने के लिए माइक बटन पर क्लिक करें..."
+                : "Click the mic button to speak...";
+            document.getElementById('ai-search-input').placeholder = langCode === 'hi-IN'
+                ? "अपना सवाल यहाँ टाइप करें..."
+                : "Type your question here...";
+
+            speakText(greetingText);
+        }
+
+        /* ==========================================
+           THREE.JS SCENE SETUP
+        ========================================== */
+        let scene, camera, renderer, controls, clock, modelGroup;
+        
+        let jawBone = null;
+        let bodyBones = {
+            spine: null, spine1: null, spine2: null,
+            neck: null, head: null,
+            leftShoulder: null, rightShoulder: null,
+            leftArm: null, rightArm: null,
+            leftForeArm: null, rightForeArm: null,
+            leftHand: null, rightHand: null,
+            leftUpLeg: null, rightUpLeg: null
+        };
+        const initialBoneRotations = new Map();
+        
+        // Morph target cache
+        let morphMeshes = [];
+        
+        const container = document.getElementById('canvas-container');
+        const wrapper = document.getElementById('video-wrapper');
+        const loaderUI = document.getElementById('loader');
+        const loadingStatus = document.getElementById('loading-status');
+
+        let isTeachingMode = false;
+        let isSpeaking = false;
+
+        // ==========================================
+        // CINEMATIC LIPSYNC STATE MACHINE
+        // ==========================================
+        // Instead of one value, we track a full set of viseme weights.
+        // Each viseme (mouth shape) has its own smoothed current value
+        // and target value. They blend like a real face — not robotic,
+        // because no single muscle snaps instantly.
+        let lipSync = {
+            // === JAW CONTROL ===
+            jawOpen: 0,          // smoothed jaw open (0 = closed, 1 = max)
+            jawTarget: 0,        // where jaw wants to be right now
+            jawVelocity: 0,      // spring physics for jaw inertia
+
+            // === VISEME WEIGHTS (current smoothed values) ===
+            // These represent different mouth SHAPES, not just open/close
+            v_aa: 0,    // A  - wide open, tongue down    (pa, ba, ta, aa)
+            v_ee: 0,    // E  - lips spread, mid-high     (ee, ih, kit)
+            v_oh: 0,    // O  - rounded lips              (oh, go, open)
+            v_oo: 0,    // U  - tight round               (you, oo, blue)
+            v_pp: 0,    // B/M/P - lip compression        (bilabials)
+            v_ff: 0,    // F/V - upper teeth on lower lip (fricatives)
+            v_th: 0,    // TH/S - tongue tip near teeth  (sibilants)
+            v_rest: 1,  // Neutral / resting lips
+
+            // === TARGET VISEME WEIGHTS ===
+            t_aa: 0, t_ee: 0, t_oh: 0, t_oo: 0,
+            t_pp: 0, t_ff: 0, t_th: 0, t_rest: 1,
+
+            // === PHONEME TIMING STATE ===
+            // We cycle through phoneme states pseudo-randomly based on audio
+            // This gives the illusion of real speech rhythm
+            phonemePhase: 0,       // cycles at ~speech rate
+            phonemeCycle: 0,       // accumulates to trigger phoneme changes
+            currentPhoneme: 'rest',// name of active phoneme class
+            phonemeHoldTime: 0,    // how long to hold current phoneme
+            phonemeTimer: 0,       // counts down
+
+            // === MICRO-MOTION ===
+            microPhase: 0,         // tiny random lip wiggle
+            smileL: 0, smileR: 0,  // mouth corner smile amount
+            tSmileL: 0, tSmileR: 0,
+
+            // === CLOSE DELAY ===
+            // Human mouths don't snap shut — there's a short delay after
+            // sound stops before the lips fully close
+            closeDelay: 0,         // countdown timer
+
+            // === OSCILLATOR PHASES ===
+            phase1: 0,
+            phase2: 0,
+        };
+
+        // ==========================================
+        // GESTURE ENGINE
+        // ==========================================
+        let gesture = {
+            lArmZ: 0, rArmZ: 0,
+            lForeArmX: 0, rForeArmX: 0,
+            lForeArmZ: 0, rForeArmZ: 0,
+            lHandX: 0, rHandX: 0,
+            spineX: 0, spineY: 0, spineZ: 0,
+            spine1X: 0,
+            neckX: 0, neckY: 0,
+            headX: 0, headY: 0, headZ: 0,
+            tLArmZ: 0, tRArmZ: 0,
+            tLForeArmX: 0, tRForeArmX: 0,
+            tLForeArmZ: 0, tRForeArmZ: 0,
+            tLHandX: 0, tRHandX: 0,
+            tSpineX: 0, tSpineY: 0, tSpineZ: 0,
+            tSpine1X: 0,
+            tNeckX: 0, tNeckY: 0,
+            tHeadX: 0, tHeadY: 0, tHeadZ: 0,
+            nextGestureTime: 0,
+            gesturePhase: 0,
+        };
+
+        // Blinking system
+        let blink = {
+            state: 0,
+            value: 0,
+            nextBlinkTime: 3,
+            blinkSpeed: 8,
+        };
+
+        // Breathing system
+        let breath = {
+            phase: 0,
+            chestPhase: 0,
+        };
+
+        const uiModeBadge = document.getElementById('ui-mode-badge');
+        const absoluteCenterTarget = new THREE.Vector3(0, 1.1, 0);
+
+        init3D();
+        animate3D();
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+            clock = new THREE.Clock();
+
+            const aspect = container.clientWidth / container.clientHeight;
+            camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+            keyLight.position.set(1, 3, 3);
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xfff5e0, 0.6);
+            fillLight.position.set(-2, 1, 1);
+            scene.add(fillLight);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.minDistance = 1.0;
+            controls.maxDistance = 25;
+            controls.enablePan = false;
+            controls.autoRotate = false;
+            controls.target.copy(absoluteCenterTarget);
+
+            modelGroup = new THREE.Group();
+            scene.add(modelGroup);
+
+            const fallbackTimeout = setTimeout(() => {
+                if (loaderUI && loaderUI.style.display !== 'none') {
+                    loaderUI.style.opacity = '0';
+                    setTimeout(() => loaderUI.style.display = 'none', 200);
+                }
+            }, 8000);
+
+            const loader = new GLTFLoader();
+            loader.load('./teacher.glb', function (gltf) {
+                clearTimeout(fallbackTimeout);
+                const model = gltf.scene;
+
+                morphMeshes = [];
+
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = false;
+                        child.receiveShadow = false;
+                        if (child.material) {
+                            child.material.roughness = 0.5;
+                            child.material.metalness = 0.0;
+                        }
+                        // Cache all meshes with morph targets
+                        if (child.morphTargetInfluences && child.morphTargetDictionary) {
+                            morphMeshes.push(child);
+                        }
+                    }
+                    if (child.isBone) {
+                        initialBoneRotations.set(child.uuid, child.rotation.clone());
+                        
+                        const name = child.name.toLowerCase();
+
+                        if (name.includes('jaw') || name.includes('lowerjaw') || name.includes('mouth')) jawBone = child;
+
+                        if ((name.includes('spine') && !name.includes('spine1') && !name.includes('spine2')) || name.includes('chest')) bodyBones.spine = child;
+                        if (name.includes('spine1') || name.includes('spine_1')) bodyBones.spine1 = child;
+                        if (name.includes('spine2') || name.includes('upperchest')) bodyBones.spine2 = child;
+
+                        if (name.includes('neck')) bodyBones.neck = child;
+                        if (name.includes('head') && !name.includes('headtop') && !name.includes('head_end')) bodyBones.head = child;
+
+                        if (name.includes('leftshoulder') || name.includes('left_shoulder') || name.includes('lshoulder')) bodyBones.leftShoulder = child;
+                        if (name.includes('rightshoulder') || name.includes('right_shoulder') || name.includes('rshoulder')) bodyBones.rightShoulder = child;
+                        if ((name.includes('leftarm') || name.includes('left_arm') || name.includes('larm') || name.includes('upperarm_l')) && !name.includes('forearm')) bodyBones.leftArm = child;
+                        if ((name.includes('rightarm') || name.includes('right_arm') || name.includes('rarm') || name.includes('upperarm_r')) && !name.includes('forearm')) bodyBones.rightArm = child;
+                        if (name.includes('leftforearm') || name.includes('left_forearm') || name.includes('lforearm') || name.includes('forearm_l')) bodyBones.leftForeArm = child;
+                        if (name.includes('rightforearm') || name.includes('right_forearm') || name.includes('rforearm') || name.includes('forearm_r')) bodyBones.rightForeArm = child;
+                        if (name.includes('lefthand') || name.includes('left_hand') || name.includes('lhand') || name.includes('hand_l')) bodyBones.leftHand = child;
+                        if (name.includes('righthand') || name.includes('right_hand') || name.includes('rhand') || name.includes('hand_r')) bodyBones.rightHand = child;
+
+                        if (name.includes('leftupleg') || name.includes('left_leg') || name.includes('leftthigh') || name.includes('upleg_l')) bodyBones.leftUpLeg = child;
+                        if (name.includes('rightupleg') || name.includes('right_leg') || name.includes('rightthigh') || name.includes('upleg_r')) bodyBones.rightUpLeg = child;
+                    }
+                });
+
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const targetHeight = 2.2;
+                const scale = targetHeight / (size.y || 1);
+                model.scale.set(scale, scale, scale);
+                
+                const scaledBox = new THREE.Box3().setFromObject(model);
+                const center = scaledBox.getCenter(new THREE.Vector3());
+                
+                model.position.x = -center.x;
+                model.position.y = -center.y - 0.5;
+                model.position.z = -center.z;
+
+                modelGroup.add(model);
+
+                loaderUI.style.opacity = '0';
+                setTimeout(() => loaderUI.style.display = 'none', 200);
+            }, 
+            function (xhr) {
+                if (xhr.total) {
+                    const percent = Math.round((xhr.loaded / xhr.total) * 100);
+                    loadingStatus.innerText = `Loading Mr. Amrit Engine (${percent}%)...`;
+                } else {
+                    loadingStatus.innerText = `Streaming Virtual Classroom...`;
+                }
+            },
+            function (error) {
+                console.error(error);
+                clearTimeout(fallbackTimeout);
+                loaderUI.style.opacity = '0';
+                setTimeout(() => loaderUI.style.display = 'none', 200);
+            });
+
+            const resizeObserver = new ResizeObserver(() => {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                camera.aspect = width / height;
+                updateCameraPosition();
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            });
+            resizeObserver.observe(container);
+        }
+
+        function updateCameraPosition() {
+            if (container.clientWidth < 768) {
+                camera.position.set(0, 1.2, 12.65);
+            } else {
+                camera.position.set(0, 1.2, 10.95);
+            }
+        }
+
+        /* ================================================================
+           CINEMATIC LIPSYNC ENGINE  — updateLipSync(dt)
+           
+           Architecture:
+           1. Read multi-band spectral energy from AnalyserNode
+           2. Map energy bands → phoneme class (what kind of sound is happening)
+           3. Set target viseme weights based on phoneme class + audio intensity
+           4. Smooth all visemes independently with spring-physics jaw
+           5. Apply subtle micro-motion so lips always feel alive
+           6. Respect natural close-delay so mouth doesn't snap shut
+
+           Result: lips form realistic speech shapes with proper timing,
+           not just a jaw that flaps up and down with volume.
+        ================================================================ */
+        function updateLipSync(dt) {
+            // --- Advance oscillator phases (used for micro-motion) ---
+            lipSync.phase1 += dt * 5.8;
+            lipSync.phase2 += dt * 2.3;
+            lipSync.microPhase += dt * 14.0;
+
+            if (!isSpeaking || !lipsyncFromAudio) {
+                // SILENCE: mouth closes softly after a short natural delay
+                if (lipSync.closeDelay > 0) {
+                    lipSync.closeDelay -= dt;
+                } else {
+                    // Decay all visemes to zero gently
+                    const decay = dt * 9;
+                    lipSync.jawTarget = 0;
+                    lipSync.t_aa = 0; lipSync.t_ee = 0; lipSync.t_oh = 0;
+                    lipSync.t_oo = 0; lipSync.t_pp = 0; lipSync.t_ff = 0;
+                    lipSync.t_th = 0; lipSync.t_rest = 1;
+                    lipSync.tSmileL = 0; lipSync.tSmileR = 0;
+                }
+                // Still apply spring/smooth even during silence for organic close
+                applyVisemeSmoothing(dt, 0.0);
+                return;
+            }
+
+            // === STEP 1: Read spectral energy ===
+            const bands = getSpectralBands();
+            const amplitude = bands.total; // overall speech loudness
+
+            // Reset close-delay while speaking
+            lipSync.closeDelay = 0.12; // 120ms close delay after sound stops
+
+            // === STEP 2: Determine active PHONEME CLASS from frequency bands ===
+            // Each phoneme class creates a different mouth shape.
+            //
+            // PHONEME CLASSIFICATION RULES (simplified from acoustic phonetics):
+            // - High sub+bass, low hiMid          → nasal / bilabial: M, B, P, N, MA, BA, PA (Hindi: म, ब, प)
+            // - High lowMid, low mid               → open vowel: A, AA (Hindi: आ, अ)
+            // - High mid, moderate lowMid           → front vowel: E, EE, I (Hindi: इ, ई, ए)
+            // - High lowMid+mid balanced            → back/round vowel: O, OH (Hindi: ओ, अो)
+            // - High mid with some hiMid            → close round vowel: U, OO (Hindi: उ, ऊ)
+            // - High hiMid, moderate mid            → fricative: F, V, S, SH (Hindi: फ, व, श)
+            // - High hi bursts, low sustained energy → stop consonants: T, K, D (Hindi: त, क, ड)
+            // - Low overall energy                  → pause/breath
+
+            lipSync.phonemeTimer -= dt;
+
+            // Only re-evaluate phoneme class every ~60-100ms (like real phoneme rate)
+            if (lipSync.phonemeTimer <= 0) {
+                lipSync.phonemeTimer = 0.055 + Math.random() * 0.045;
+
+                if (amplitude < 0.04) {
+                    lipSync.currentPhoneme = 'pause';
+                } else if (bands.sub > 0.18 && bands.hiMid < 0.1) {
+                    // Strong sub + low hi → bilabial plosive or nasal
+                    lipSync.currentPhoneme = (Math.random() < 0.6) ? 'bilabial' : 'nasal';
+                } else if (bands.lowMid > 0.2 && bands.mid < 0.15) {
+                    lipSync.currentPhoneme = 'vowel_aa'; // wide open: A, AA
+                } else if (bands.mid > 0.18 && bands.lowMid > 0.12) {
+                    const roll = Math.random();
+                    if (roll < 0.4) lipSync.currentPhoneme = 'vowel_ee';
+                    else if (roll < 0.7) lipSync.currentPhoneme = 'vowel_oh';
+                    else lipSync.currentPhoneme = 'vowel_oo';
+                } else if (bands.hiMid > 0.12) {
+                    lipSync.currentPhoneme = 'fricative'; // F, V, S, SH
+                } else if (bands.hi > 0.08) {
+                    lipSync.currentPhoneme = 'sibilant'; // T, K, D burst
+                } else if (amplitude > 0.06) {
+                    // General speech energy without clear classification
+                    // Randomly mix between common phonemes for natural variety
+                    const opts = ['vowel_aa', 'vowel_ee', 'vowel_oh', 'bilabial'];
+                    lipSync.currentPhoneme = opts[Math.floor(Math.random() * opts.length)];
+                } else {
+                    lipSync.currentPhoneme = 'rest';
+                }
+            }
+
+            // === STEP 3: Set viseme TARGETS based on phoneme + amplitude ===
+            // Amplitude controls INTENSITY (how open), phoneme controls SHAPE
+            // Max jaw opening is intentionally limited — real speech never fully 
+            // opens the jaw, it stays between 10-40% of maximum possible
+            const intensity = Math.min(1.0, amplitude * 1.6);
+            const jawScale  = 0.42; // jaw cap: never more than 42% of max
+            // Reset all targets to zero first
+            lipSync.t_aa = 0; lipSync.t_ee = 0; lipSync.t_oh = 0; lipSync.t_oo = 0;
+            lipSync.t_pp = 0; lipSync.t_ff = 0; lipSync.t_th = 0; lipSync.t_rest = 0;
+            lipSync.tSmileL = 0; lipSync.tSmileR = 0;
+
+            switch (lipSync.currentPhoneme) {
+                case 'vowel_aa':
+                    // Wide open, tongue down: "aa", "ah", "pa", "ta", Hindi: आ, अ, कल, बल
+                    lipSync.jawTarget   = intensity * jawScale * 1.0;
+                    lipSync.t_aa        = intensity * 0.85;
+                    lipSync.t_rest      = 0.1;
+                    lipSync.tSmileL     = intensity * 0.12; // slight lips spread for aa
+                    lipSync.tSmileR     = intensity * 0.12;
+                    break;
+
+                case 'vowel_ee':
+                    // Lips spread, mid jaw: "ee", "ih", Hindi: इ, ई, यह, तिल
+                    lipSync.jawTarget   = intensity * jawScale * 0.55;
+                    lipSync.t_ee        = intensity * 0.8;
+                    lipSync.t_rest      = 0.15;
+                    lipSync.tSmileL     = intensity * 0.25; // ee = wide smile-ish
+                    lipSync.tSmileR     = intensity * 0.25;
+                    break;
+
+                case 'vowel_oh':
+                    // Rounded lips, mid-open: "oh", "go", Hindi: ओ, को, लो
+                    lipSync.jawTarget   = intensity * jawScale * 0.75;
+                    lipSync.t_oh        = intensity * 0.82;
+                    lipSync.t_rest      = 0.1;
+                    break;
+
+                case 'vowel_oo':
+                    // Tight round: "oo", "you", Hindi: उ, ऊ, तू, बू
+                    lipSync.jawTarget   = intensity * jawScale * 0.4;
+                    lipSync.t_oo        = intensity * 0.8;
+                    lipSync.t_rest      = 0.15;
+                    break;
+
+                case 'bilabial':
+                    // Lips pressed together then release: B, P, M
+                    // Hindi: ब, प, म — classic closed-then-burst
+                    // Jaw stays nearly closed, then pops open briefly
+                    const burstPhase = Math.sin(lipSync.phase1 * 1.8) * 0.5 + 0.5;
+                    lipSync.jawTarget   = intensity * jawScale * 0.25 * burstPhase;
+                    lipSync.t_pp        = intensity * (1.0 - burstPhase * 0.7);
+                    lipSync.t_aa        = intensity * burstPhase * 0.45; // burst open to aa
+                    lipSync.t_rest      = 0.1;
+                    break;
+
+                case 'nasal':
+                    // Near-closed for nasal resonance: N, NG, Hindi: न, ण
+                    lipSync.jawTarget   = intensity * jawScale * 0.15;
+                    lipSync.t_pp        = intensity * 0.4;
+                    lipSync.t_rest      = 0.5;
+                    break;
+
+                case 'fricative':
+                    // Upper teeth on lower lip / near-closed for air flow: F, V, S, SH
+                    // Hindi: फ, व, श, ष
+                    lipSync.jawTarget   = intensity * jawScale * 0.28;
+                    lipSync.t_ff        = intensity * 0.7;
+                    lipSync.t_rest      = 0.25;
+                    break;
+
+                case 'sibilant':
+                    // Tongue near teeth, slight open: T, K, D bursts
+                    // Hindi: त, क, ड, ट
+                    lipSync.jawTarget   = intensity * jawScale * 0.35;
+                    lipSync.t_th        = intensity * 0.65;
+                    lipSync.t_rest      = 0.2;
+                    break;
+
+                case 'pause':
+                    // Natural breath pause — mouth barely open, lips soft
+                    lipSync.jawTarget   = 0.015;
+                    lipSync.t_rest      = 0.9;
+                    break;
+
+                default: // rest
+                    lipSync.jawTarget   = 0;
+                    lipSync.t_rest      = 1.0;
+                    break;
+            }
+
+            // === STEP 4: Micro-motion layer ===
+            // Even in steady vowels, real lips have tiny movements.
+            // This prevents any "frozen" look during sustained sounds.
+            if (amplitude > 0.04) {
+                const micro = Math.sin(lipSync.microPhase) * 0.035 * intensity;
+                lipSync.jawTarget = Math.max(0, lipSync.jawTarget + micro);
+                // Occasional tiny smile flicker
+                if (Math.sin(lipSync.phase2 * 1.3) > 0.7) {
+                    lipSync.tSmileL += 0.06 * intensity;
+                    lipSync.tSmileR += 0.06 * intensity;
+                }
+            }
+
+            // === STEP 5: Apply all smoothing ===
+            applyVisemeSmoothing(dt, intensity);
+        }
+
+        /* ================================================================
+           VISEME SMOOTHING — spring physics for jaw, lerp for all shapes
+           Each shape uses different speeds to mimic different muscle groups:
+           - Jaw: spring physics (inertia + damping) = heavy bone movement
+           - Lips: fast lerp = lighter muscle, more responsive
+           - Smile corners: slow lerp = these move lazily
+        ================================================================ */
+        function applyVisemeSmoothing(dt, intensity) {
+            // JAW: Spring physics — feels weighty and natural
+            // F = spring_force - damping_force
+            const jawSpring  = 28.0;  // stiffness
+            const jawDamp    = 8.5;   // damping (critically damped feel)
+            const jawForce   = (lipSync.jawTarget - lipSync.jawOpen) * jawSpring
+                             - lipSync.jawVelocity * jawDamp;
+            lipSync.jawVelocity += jawForce * dt;
+            lipSync.jawOpen     += lipSync.jawVelocity * dt;
+            lipSync.jawOpen      = Math.max(0, Math.min(1, lipSync.jawOpen));
+
+            // VISEMES: asymmetric lerp speeds per shape
+            // Faster towards target (shape forms fast), slower away (shape dissolves lazily)
+            function smoothViseme(cur, target, speedOpen, speedClose) {
+                const speed = target > cur ? speedOpen : speedClose;
+                return cur + (target - cur) * Math.min(1, dt * speed);
+            }
+
+            lipSync.v_aa   = smoothViseme(lipSync.v_aa,   lipSync.t_aa,   22, 10);
+            lipSync.v_ee   = smoothViseme(lipSync.v_ee,   lipSync.t_ee,   20, 9);
+            lipSync.v_oh   = smoothViseme(lipSync.v_oh,   lipSync.t_oh,   18, 8);
+            lipSync.v_oo   = smoothViseme(lipSync.v_oo,   lipSync.t_oo,   20, 10);
+            lipSync.v_pp   = smoothViseme(lipSync.v_pp,   lipSync.t_pp,   30, 14); // bilabials form fast
+            lipSync.v_ff   = smoothViseme(lipSync.v_ff,   lipSync.t_ff,   18, 8);
+            lipSync.v_th   = smoothViseme(lipSync.v_th,   lipSync.t_th,   16, 7);
+            lipSync.v_rest = smoothViseme(lipSync.v_rest, lipSync.t_rest, 6,  14);
+            lipSync.smileL = smoothViseme(lipSync.smileL, lipSync.tSmileL, 8, 5);
+            lipSync.smileR = smoothViseme(lipSync.smileR, lipSync.tSmileR, 8, 5);
+
+            // Clamp all to [0, 1]
+            lipSync.v_aa   = Math.max(0, Math.min(1, lipSync.v_aa));
+            lipSync.v_ee   = Math.max(0, Math.min(1, lipSync.v_ee));
+            lipSync.v_oh   = Math.max(0, Math.min(1, lipSync.v_oh));
+            lipSync.v_oo   = Math.max(0, Math.min(1, lipSync.v_oo));
+            lipSync.v_pp   = Math.max(0, Math.min(1, lipSync.v_pp));
+            lipSync.v_ff   = Math.max(0, Math.min(1, lipSync.v_ff));
+            lipSync.v_th   = Math.max(0, Math.min(1, lipSync.v_th));
+            lipSync.v_rest = Math.max(0, Math.min(1, lipSync.v_rest));
+            lipSync.smileL = Math.max(0, Math.min(1, lipSync.smileL));
+            lipSync.smileR = Math.max(0, Math.min(1, lipSync.smileR));
+        }
+
+        /* ==========================================
+           GESTURE ENGINE
+        ========================================== */
+        function pickNewGesture(time) {
+            gesture.gesturePhase = Math.floor(Math.random() * 7);
+            gesture.nextGestureTime = time + 0.8 + Math.random() * 1.8;
+
+            switch (gesture.gesturePhase) {
+                case 0: // REST
+                    gesture.tLArmZ = 0.05 + Math.random() * 0.05;
+                    gesture.tRArmZ = -(0.05 + Math.random() * 0.05);
+                    gesture.tLForeArmX = -0.1 - Math.random() * 0.15;
+                    gesture.tRForeArmX = -0.1 - Math.random() * 0.15;
+                    gesture.tLForeArmZ = 0;
+                    gesture.tRForeArmZ = 0;
+                    gesture.tSpineX = 0;
+                    gesture.tSpineY = (Math.random() - 0.5) * 0.05;
+                    gesture.tSpine1X = 0;
+                    gesture.tNeckX = (Math.random() - 0.5) * 0.04;
+                    gesture.tHeadY = (Math.random() - 0.5) * 0.06;
+                    gesture.tHeadX = 0;
+                    break;
+
+                case 1: // POINT LEFT
+                    gesture.tLArmZ = 0.05;
+                    gesture.tRArmZ = -0.35 - Math.random() * 0.1;
+                    gesture.tRForeArmX = -0.7 - Math.random() * 0.2;
+                    gesture.tRForeArmZ = -0.2;
+                    gesture.tLForeArmX = -0.1;
+                    gesture.tLForeArmZ = 0;
+                    gesture.tSpineY = -0.08;
+                    gesture.tSpine1X = 0.05;
+                    gesture.tNeckX = 0.03;
+                    gesture.tHeadY = -0.06;
+                    gesture.tHeadX = 0.02;
+                    break;
+
+                case 2: // POINT RIGHT
+                    gesture.tRArmZ = -0.05;
+                    gesture.tLArmZ = 0.35 + Math.random() * 0.1;
+                    gesture.tLForeArmX = -0.7 - Math.random() * 0.2;
+                    gesture.tLForeArmZ = 0.2;
+                    gesture.tRForeArmX = -0.1;
+                    gesture.tRForeArmZ = 0;
+                    gesture.tSpineY = 0.08;
+                    gesture.tSpine1X = 0.05;
+                    gesture.tNeckX = 0.03;
+                    gesture.tHeadY = 0.06;
+                    gesture.tHeadX = 0.02;
+                    break;
+
+                case 3: // OPEN BOTH HANDS
+                    gesture.tLArmZ = 0.22 + Math.random() * 0.08;
+                    gesture.tRArmZ = -(0.22 + Math.random() * 0.08);
+                    gesture.tLForeArmX = -0.6 - Math.random() * 0.2;
+                    gesture.tRForeArmX = -0.6 - Math.random() * 0.2;
+                    gesture.tLForeArmZ = 0.1;
+                    gesture.tRForeArmZ = -0.1;
+                    gesture.tLHandX = 0.2;
+                    gesture.tRHandX = 0.2;
+                    gesture.tSpineX = 0.04;
+                    gesture.tSpineY = 0;
+                    gesture.tNeckX = 0.02;
+                    gesture.tHeadX = 0.03;
+                    gesture.tHeadY = 0;
+                    break;
+
+                case 4: // LEAN FORWARD
+                    gesture.tSpine1X = 0.12;
+                    gesture.tSpineX = 0.06;
+                    gesture.tNeckX = -0.04;
+                    gesture.tHeadX = -0.02;
+                    gesture.tLArmZ = 0.15;
+                    gesture.tRArmZ = -0.15;
+                    gesture.tLForeArmX = -0.5;
+                    gesture.tRForeArmX = -0.5;
+                    gesture.tSpineY = (Math.random() - 0.5) * 0.04;
+                    gesture.tHeadY = (Math.random() - 0.5) * 0.04;
+                    break;
+
+                case 5: // NOD
+                    gesture.tHeadX = 0.08 + Math.random() * 0.06;
+                    gesture.tNeckX = 0.04;
+                    gesture.tLArmZ = 0.08;
+                    gesture.tRArmZ = -0.08;
+                    gesture.tLForeArmX = -0.2;
+                    gesture.tRForeArmX = -0.2;
+                    gesture.tSpineY = (Math.random() - 0.5) * 0.03;
+                    gesture.tHeadY = (Math.random() - 0.5) * 0.04;
+                    gesture.tSpine1X = 0.02;
+                    break;
+
+                case 6: // ONE HAND RAISED
+                    if (Math.random() > 0.5) {
+                        gesture.tRForeArmX = -0.9 - Math.random() * 0.2;
+                        gesture.tRArmZ = -0.18;
+                        gesture.tLForeArmX = -0.1;
+                        gesture.tLArmZ = 0.05;
+                    } else {
+                        gesture.tLForeArmX = -0.9 - Math.random() * 0.2;
+                        gesture.tLArmZ = 0.18;
+                        gesture.tRForeArmX = -0.1;
+                        gesture.tRArmZ = -0.05;
+                    }
+                    gesture.tSpineY = (Math.random() - 0.5) * 0.06;
+                    gesture.tSpine1X = 0.03;
+                    gesture.tNeckX = 0.02;
+                    gesture.tHeadX = 0.02;
+                    gesture.tHeadY = (Math.random() - 0.5) * 0.05;
+                    break;
+            }
+        }
+
+        function smoothLerp(current, target, speed, dt) {
+            return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-speed * dt));
+        }
+
+        function updateGestures(dt, time) {
+            const lerpSpeed = isSpeaking ? 3.5 : 2.0;
+
+            if (isSpeaking) {
+                if (time >= gesture.nextGestureTime) {
+                    pickNewGesture(time);
+                }
+            } else {
+                gesture.tLArmZ = 0.04;
+                gesture.tRArmZ = -0.04;
+                gesture.tLForeArmX = 0;
+                gesture.tRForeArmX = 0;
+                gesture.tLForeArmZ = 0;
+                gesture.tRForeArmZ = 0;
+                gesture.tLHandX = 0;
+                gesture.tRHandX = 0;
+                gesture.tSpineX = 0;
+                gesture.tSpineY = 0;
+                gesture.tSpine1X = 0;
+                gesture.tNeckX = 0;
+                gesture.tNeckY = 0;
+                gesture.tHeadX = 0;
+                gesture.tHeadY = 0;
+                gesture.tHeadZ = 0;
+            }
+
+            gesture.lArmZ = smoothLerp(gesture.lArmZ, gesture.tLArmZ, lerpSpeed, dt);
+            gesture.rArmZ = smoothLerp(gesture.rArmZ, gesture.tRArmZ, lerpSpeed, dt);
+            gesture.lForeArmX = smoothLerp(gesture.lForeArmX, gesture.tLForeArmX, lerpSpeed * 1.2, dt);
+            gesture.rForeArmX = smoothLerp(gesture.rForeArmX, gesture.tRForeArmX, lerpSpeed * 1.2, dt);
+            gesture.lForeArmZ = smoothLerp(gesture.lForeArmZ, gesture.tLForeArmZ, lerpSpeed, dt);
+            gesture.rForeArmZ = smoothLerp(gesture.rForeArmZ, gesture.tRForeArmZ, lerpSpeed, dt);
+            gesture.lHandX = smoothLerp(gesture.lHandX, gesture.tLHandX, lerpSpeed, dt);
+            gesture.rHandX = smoothLerp(gesture.rHandX, gesture.tRHandX, lerpSpeed, dt);
+            gesture.spineX = smoothLerp(gesture.spineX, gesture.tSpineX, lerpSpeed * 0.7, dt);
+            gesture.spineY = smoothLerp(gesture.spineY, gesture.tSpineY, lerpSpeed * 0.7, dt);
+            gesture.spine1X = smoothLerp(gesture.spine1X, gesture.tSpine1X, lerpSpeed * 0.7, dt);
+            gesture.neckX = smoothLerp(gesture.neckX, gesture.tNeckX, lerpSpeed, dt);
+            gesture.neckY = smoothLerp(gesture.neckY, gesture.tNeckY, lerpSpeed, dt);
+            gesture.headX = smoothLerp(gesture.headX, gesture.tHeadX, lerpSpeed * 1.3, dt);
+            gesture.headY = smoothLerp(gesture.headY, gesture.tHeadY, lerpSpeed * 1.3, dt);
+        }
+
+        function updateBlinking(dt) {
+            blink.nextBlinkTime -= dt;
+            if (blink.nextBlinkTime <= 0 && blink.state === 0) {
+                blink.state = 1;
+                blink.nextBlinkTime = 2.0 + Math.random() * 4.0;
+                if (Math.random() < 0.15) blink.nextBlinkTime = 0.15;
+            }
+
+            if (blink.state === 1) {
+                blink.value += dt * blink.blinkSpeed;
+                if (blink.value >= 1) { blink.value = 1; blink.state = 2; }
+            } else if (blink.state === 2) {
+                blink.value -= dt * blink.blinkSpeed * 0.7;
+                if (blink.value <= 0) { blink.value = 0; blink.state = 0; }
+            }
+        }
+
+        function applyBonePose(bone, rotX, rotY, rotZ) {
+            if (!bone) return;
+            const init = initialBoneRotations.get(bone.uuid);
+            if (!init) return;
+            if (rotX !== undefined) bone.rotation.x = init.x + rotX;
+            if (rotY !== undefined) bone.rotation.y = init.y + rotY;
+            if (rotZ !== undefined) bone.rotation.z = init.z + rotZ;
+        }
+
+        function applyMorphTarget(name, value) {
+            for (const mesh of morphMeshes) {
+                const idx = mesh.morphTargetDictionary[name];
+                if (idx !== undefined) {
+                    mesh.morphTargetInfluences[idx] = Math.max(0, Math.min(1, value));
+                }
+            }
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const time = clock.getElapsedTime();
+
+            controls.target.lerp(absoluteCenterTarget, 0.1);
+
+            if (modelGroup && modelGroup.children.length > 0) {
+
+                // ---- BREATHING ----
+                breath.phase += dt * 0.28;
+                const breathSin = Math.sin(breath.phase * Math.PI * 2);
+                const breathBob = breathSin * 0.003;
+                
+                // ---- LIPSYNC UPDATE (real audio driven) ----
+                updateLipSync(dt);
+
+                // ---- GESTURE UPDATE ----
+                updateGestures(dt, time);
+
+                // ---- BLINK UPDATE ----
+                updateBlinking(dt);
+
+                // ---- BODY BOB ----
+                modelGroup.position.y = -0.5 + breathBob + (isSpeaking ? Math.sin(time * 3.5) * 0.003 : 0);
+
+                // ---- SPINE / TORSO ----
+                applyBonePose(bodyBones.spine,
+                    gesture.spineX + breathSin * 0.008,
+                    gesture.spineY,
+                    0
+                );
+                applyBonePose(bodyBones.spine1,
+                    gesture.spine1X + breathSin * 0.006,
+                    0,
+                    0
+                );
+
+                // ---- HEAD / NECK ----
+                applyBonePose(bodyBones.neck, gesture.neckX, gesture.neckY, 0);
+                applyBonePose(bodyBones.head, gesture.headX, gesture.headY, 0);
+
+                // ---- ARMS ----
+                applyBonePose(bodyBones.leftArm, 0, 0, gesture.lArmZ);
+                applyBonePose(bodyBones.rightArm, 0, 0, gesture.rArmZ);
+                applyBonePose(bodyBones.leftForeArm, gesture.lForeArmX, 0, gesture.lForeArmZ);
+                applyBonePose(bodyBones.rightForeArm, gesture.rForeArmX, 0, gesture.rForeArmZ);
+                applyBonePose(bodyBones.leftHand, gesture.lHandX, 0, 0);
+                applyBonePose(bodyBones.rightHand, gesture.rHandX, 0, 0);
+
+                // ---- LEGS (breathing only) ----
+                applyBonePose(bodyBones.leftUpLeg, 0, 0, breathSin * 0.012);
+                applyBonePose(bodyBones.rightUpLeg, 0, 0, breathSin * 0.012);
+
+                // ============================
+                // APPLY JAW BONE (spring-physics driven)
+                // ============================
+                // Max jaw rotation = 0.14 radians (~8°) — real human speech
+                // Teachers especially speak with restrained jaw movement.
+                // Full 0.28 looked like a cartoon. 0.14 looks professional.
+                const jawRot = lipSync.jawOpen * 0.14;
+                if (jawBone) {
+                    jawBone.rotation.x = jawRot;
+                }
+
+                // ============================
+                // APPLY MORPH TARGET VISEMES
+                // All named variants covered for max model compatibility
+                // ============================
+
+                // --- JAW OPEN (general) ---
+                applyMorphTarget('jawOpen',    lipSync.jawOpen);
+                applyMorphTarget('mouthOpen',  lipSync.jawOpen * 0.9);
+                applyMorphTarget('Mouth_Open', lipSync.jawOpen * 0.9);
+
+                // --- VOWEL AA: wide open (A, आ) ---
+                applyMorphTarget('viseme_aa',  lipSync.v_aa);
+                applyMorphTarget('viseme_A',   lipSync.v_aa);
+                applyMorphTarget('mouthOpen',  Math.max(lipSync.jawOpen * 0.9, lipSync.v_aa * 0.6));
+
+                // --- VOWEL EE: spread lips (E, इ) ---
+                applyMorphTarget('viseme_E',   lipSync.v_ee);
+                applyMorphTarget('viseme_I',   lipSync.v_ee * 0.7);
+                applyMorphTarget('viseme_ee',  lipSync.v_ee);
+
+                // --- VOWEL OH: rounded (O, ओ) ---
+                applyMorphTarget('viseme_O',   lipSync.v_oh);
+                applyMorphTarget('viseme_oh',  lipSync.v_oh);
+                applyMorphTarget('viseme_O',   lipSync.v_oh);
+
+                // --- VOWEL OO: tight round (U, उ) ---
+                applyMorphTarget('viseme_U',   lipSync.v_oo);
+                applyMorphTarget('viseme_oo',  lipSync.v_oo);
+                applyMorphTarget('viseme_u',   lipSync.v_oo);
+
+                // --- BILABIAL PP: lips together (B/M/P, ब/म/प) ---
+                applyMorphTarget('viseme_PP',  lipSync.v_pp);
+                applyMorphTarget('viseme_pp',  lipSync.v_pp);
+                applyMorphTarget('viseme_P',   lipSync.v_pp);
+                applyMorphTarget('mouthClose', lipSync.v_pp * 0.8);
+
+                // --- FRICATIVE FF: (F/V, फ/व) ---
+                applyMorphTarget('viseme_FF',  lipSync.v_ff);
+                applyMorphTarget('viseme_ff',  lipSync.v_ff);
+                applyMorphTarget('viseme_F',   lipSync.v_ff);
+
+                // --- DENTAL TH: (TH/T/S, त/स) ---
+                applyMorphTarget('viseme_TH',  lipSync.v_th);
+                applyMorphTarget('viseme_th',  lipSync.v_th);
+                applyMorphTarget('viseme_SS',  lipSync.v_th * 0.6);
+
+                // --- MOUTH CORNERS (smile during speech = natural expressiveness) ---
+                applyMorphTarget('mouthSmileLeft',  lipSync.smileL);
+                applyMorphTarget('mouthSmileRight', lipSync.smileR);
+                applyMorphTarget('MouthSmile_L',    lipSync.smileL);
+                applyMorphTarget('MouthSmile_R',    lipSync.smileR);
+                applyMorphTarget('smile_left',      lipSync.smileL);
+                applyMorphTarget('smile_right',     lipSync.smileR);
+
+                // ============================
+                // APPLY BLINKING
+                // ============================
+                applyMorphTarget('eyeBlinkLeft',  blink.value);
+                applyMorphTarget('eyeBlinkRight', blink.value);
+                applyMorphTarget('EyeBlinkLeft',  blink.value);
+                applyMorphTarget('EyeBlinkRight', blink.value);
+                applyMorphTarget('blink_left',    blink.value);
+                applyMorphTarget('blink_right',   blink.value);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        /* ==========================================
+           UI CONTROLS & HANDLERS
+        ========================================== */
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const btnSound = document.getElementById('btn-sound');
+        const btnMic = document.getElementById('btn-mic');
+        const btnCloseLesson = document.getElementById('btn-close-lesson');
+        
+        let soundEnabled = true;
+
+        btnSound.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            btnSound.classList.toggle('active-state');
+            if (!soundEnabled) {
+                stopCurrentAudio();
+                isSpeaking = false;
+            }
+        });
+
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                wrapper.requestFullscreen().catch(err => console.warn(err));
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        btnCloseLesson.addEventListener('click', () => setIdleMode());
+
+        function setTeachingMode() {
+            isTeachingMode = true;
+            wrapper.classList.add('teaching-mode');
+            uiModeBadge.innerText = "TEACHING MODE";
+            uiModeBadge.style.background = "rgba(255, 59, 48, 0.1)";
+            uiModeBadge.style.color = "var(--danger)";
+            document.getElementById('status-text').innerText = "SPEAKING";
+        }
+
+        function setIdleMode() {
+            isTeachingMode = false;
+            wrapper.classList.remove('teaching-mode');
+            uiModeBadge.innerText = "IDLE MODE";
+            uiModeBadge.style.background = "var(--accent-glow)";
+            uiModeBadge.style.color = "var(--accent-color)";
+            document.getElementById('status-text').innerText = "IDLE";
+            stopCurrentAudio();
+            isSpeaking = false;
+            lipsyncFromAudio = false;
+        }
+
+        /* ==========================================
+           CHAT PIPELINE ENGINE
+        ========================================== */
+        const chatText = document.getElementById('chat-text');
+        const audioWave = document.getElementById('audio-wave');
+        const lessonBody = document.getElementById('lesson-body');
+        const searchInput = document.getElementById('ai-search-input');
+        const btnSendText = document.getElementById('btn-send-text');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isEngineProcessing = false;
+        
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                btnMic.classList.add('active-state');
+                document.getElementById('status-text').innerText = "LISTENING";
+                chatText.innerHTML = currentLangCode === 'hi-IN' ? "सुन रहा हूँ... बोलिए।" : "Listening... Speak now.";
+                audioWave.classList.add('listening');
+            };
+
+            recognition.onresult = (event) => {
+                if (isSpeaking || isEngineProcessing) return;
+                const transcript = event.results[0][0].transcript.trim();
+                if (transcript.length > 2) {
+                    handleUserQuery(transcript);
+                }
+            };
+
+            recognition.onerror = (e) => { resetMicState(); };
+            recognition.onend = () => { resetMicState(); };
+        } else {
+            chatText.innerHTML = "Your browser doesn't support Voice AI. Please use Chrome.";
+        }
+
+        function resetMicState() {
+            btnMic.classList.remove('active-state');
+            audioWave.classList.remove('listening');
+            if (!isEngineProcessing && !isSpeaking) {
+                document.getElementById('status-text').innerText = "IDLE";
+            }
+        }
+
+        btnMic.addEventListener('click', () => {
+            // Resume AudioContext on user gesture (required by browsers)
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            if (recognition && !isSpeaking && !isEngineProcessing) {
+                try { recognition.start(); } catch(e) {}
+            }
+        });
+
+        function submitSearchQuery() {
+            const query = searchInput.value.trim();
+            if (query.length > 0 && !isEngineProcessing && !isSpeaking) {
+                searchInput.value = '';
+                handleUserQuery(query);
+            }
+        }
+
+        btnSendText.addEventListener('click', () => {
+            // Resume AudioContext on user gesture
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            else getAudioContext(); // initialize on first click
+            submitSearchQuery();
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                getAudioContext();
+                submitSearchQuery();
+            }
+        });
+
+        async function handleUserQuery(query) {
+            isEngineProcessing = true;
+            try { recognition.stop(); } catch(e) {}
+            
+            chatText.innerHTML = `<strong>You:</strong> ${query}`;
+            
+            setTeachingMode();
+            lessonBody.innerHTML = `<span style="color:var(--text-muted); font-size:12px;">Thinking...</span>`;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`;
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: {
+                            parts: [{ text: `You are Mr Amrit, an elite AI virtual teacher. Format responses into a single brief clean actionable explanation paragraph. Do not use asterisks or markdown. Always reply strictly in ${geminiPromptLang} language.` }]
+                        },
+                        contents: [{ parts: [{ text: query }] }]
+                    })
+                });
+
+                if (!response.ok) throw new Error("Network Response Fail");
+                
+                const data = await response.json();
+                const aiResponseText = data.candidates[0].content.parts[0].text;
+                
+                await streamResponseIntoCards(aiResponseText);
+
+            } catch (error) {
+                console.error(error);
+                chatText.innerHTML = `<strong style="color:var(--danger)">Connection failed. Trying again...</strong>`;
+                setIdleMode();
+                isEngineProcessing = false;
+            }
+        }
+
+        async function streamResponseIntoCards(text) {
+            lessonBody.innerHTML = "";
+
+            // Start ElevenLabs TTS (non-blocking — streams text display while audio loads)
+            const speakPromise = soundEnabled ? speakText(text) : Promise.resolve();
+
+            const card = document.createElement('div');
+            card.className = 'teaching-card';
+            lessonBody.appendChild(card);
+            
+            const tokens = text.split(/(\s+)/);
+            let structuredOutput = "";
+            
+            for (let token of tokens) {
+                structuredOutput += token;
+                card.innerHTML = structuredOutput;
+                lessonBody.scrollTop = lessonBody.scrollHeight;
+                await new Promise(resolve => setTimeout(resolve, 35));
+            }
+
+            // Wait for speech to finish (speakText handles isEngineProcessing = false internally)
+            await speakPromise;
+        }
+
+        // Initialize AudioContext early on any page interaction
+        document.addEventListener('click', () => {
+            if (!audioCtx) getAudioContext();
+        }, { once: true });
+
+    </script>
+</body>
+</html>
